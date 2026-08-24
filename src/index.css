@@ -1,0 +1,22 @@
+@import "tailwindcss";
+@source "./**/*.{ts,tsx}";
+@source "./simulation/**/*.{ts,tsx}";
+
+@layer base {
+  html {
+    font-family: Pretendard, "Noto Sans KR", Inter, system-ui, sans-serif;
+    color: #101828;
+    background: #f7faff;
+  }
+
+  body {
+    min-width: 320px;
+    min-height: 100vh;
+    margin: 0;
+  }
+
+  button,
+  input {
+    font: inherit;
+  }
+}
