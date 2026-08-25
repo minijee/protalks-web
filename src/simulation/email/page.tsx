@@ -58,12 +58,19 @@ export const EmailPage = () => {
   const handleSubmit = () => {
     navigate("/simulation/chat/loading", {
       state: {
-        email: { topicId: topic.id, recipients, references, hiddenReferences, subject, content },
+        email: {
+          topicId: topic.id,
+          recipients,
+          references,
+          hiddenReferences,
+          subject,
+          content,
+        },
       },
     });
   };
   return (
-    <main className="grid min-h-screen place-items-center bg-[#f5f9ff] p-4 sm:p-8">
+    <main className="grid min-h-[calc(100vh-4rem)] place-items-center bg-[#f5f9ff] p-4 sm:p-8">
       <section className="w-full max-w-[1080px] overflow-hidden rounded-[18px] border border-[#bdd3f2] bg-white shadow-[0_20px_55px_rgba(39,92,163,0.1)]">
         {/* 상단 진행 상태 */}
         <header className="flex h-14 items-center justify-between border-b border-[#d7e3f4] bg-[#fbfdff] px-6">
@@ -141,9 +148,24 @@ export const EmailPage = () => {
           {/* 오른쪽 메일 작성 영역 */}
           <section className="flex min-w-0 flex-col p-5 sm:p-7">
             <div className="grid gap-3">
-              <RecipientSelect label="받는 사람" placeholder="받는 사람 검색" selected={recipients} onChange={setRecipients} />
-              <RecipientSelect label="참조" placeholder="참조할 사람 검색" selected={references} onChange={setReferences} />
-              <RecipientSelect label="숨은 참조" placeholder="숨은 참조 검색" selected={hiddenReferences} onChange={setHiddenReferences} />
+              <RecipientSelect
+                label="받는 사람"
+                placeholder="받는 사람 검색"
+                selected={recipients}
+                onChange={setRecipients}
+              />
+              <RecipientSelect
+                label="참조"
+                placeholder="참조할 사람 검색"
+                selected={references}
+                onChange={setReferences}
+              />
+              <RecipientSelect
+                label="숨은 참조"
+                placeholder="숨은 참조 검색"
+                selected={hiddenReferences}
+                onChange={setHiddenReferences}
+              />
 
               <label className="grid grid-cols-[80px_1fr] items-center gap-3">
                 <span className="text-sm font-bold text-[#344054]">제목</span>
@@ -304,7 +326,9 @@ const RecipientSelect = ({
           <input
             className="h-7 min-w-[150px] flex-1 bg-transparent px-1 text-[13px] text-[#344054] outline-none placeholder:text-[#9aa8ba]"
             value={query}
-            placeholder={selected.length === 0 ? placeholder : "이름 또는 이메일 검색"}
+            placeholder={
+              selected.length === 0 ? placeholder : "이름 또는 이메일 검색"
+            }
             role="combobox"
             aria-expanded={isOpen}
             aria-label={label}
