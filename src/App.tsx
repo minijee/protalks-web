@@ -8,6 +8,7 @@ import { ChatPage } from "./simulation/chat/page";
 import { SimulationResultPage } from "./simulation/result/page";
 import { VocabularyPage } from "./vocabulary/page";
 import { VocabularyQuizPage } from "./vocabulary/quiz/page";
+import { Layout } from "./components/Layout";
 
 function App() {
   return (
@@ -15,13 +16,17 @@ function App() {
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
-      <Route path="/simulation/email/topic" element={<EmailTopicPage />} />
-      <Route path="/simulation/email" element={<EmailPage />} />
-      <Route path="/simulation/chat/loading" element={<ChatLoadingPage />} />
-      <Route path="/simulation/chat" element={<ChatPage />} />
-      <Route path="/simulation/result" element={<SimulationResultPage />} />
-      <Route path="/vocabulary" element={<VocabularyPage />} />
-      <Route path="/vocabulary/quiz" element={<VocabularyQuizPage />} />
+
+      <Route element={<Layout />}>
+        <Route path="/simulation/email/topic" element={<EmailTopicPage />} />
+        <Route path="/simulation/email" element={<EmailPage />} />
+        <Route path="/simulation/chat/loading" element={<ChatLoadingPage />} />
+        <Route path="/simulation/chat" element={<ChatPage />} />
+        <Route path="/simulation/result" element={<SimulationResultPage />} />
+        <Route path="/vocabulary" element={<VocabularyPage />} />
+        <Route path="/vocabulary/quiz" element={<VocabularyQuizPage />} />
+      </Route>
+
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );

@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { AuthForm, type AuthField } from "../components/AuthForm";
 import { LockIcon } from "../components/LockIcon";
 import { MailIcon } from "../components/MailIcon";
 import type { SignupData } from "../type";
 import Sparkle from "../components/Sparkle";
+import { signUp, signIn } from "../service/cognito";
 
 const signupFields: AuthField<SignupData>[] = [
   {
@@ -40,12 +41,32 @@ export const SignupPage = () => {
     password: "",
     nickname: "",
   });
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const navigate = useNavigate();
+
   const handleChange = (name: keyof SignupData, value: string) => {
     setValues((prev) => ({ ...prev, [name]: value }));
   };
-  const handleSubmit = () => {
-    console.log(values);
+
+  const handleSubmit = async () => {
+    setErrorMessage(null);
+    setIsSubmitting(true);
+    try {
+      await signUp(values);
+      // 가입 직후 바로 로그인까지 처리 (Pre sign-up 트리거로 이메일 인증코드 단계 생략됨)
+      const idToken = await signIn(values);
+      localStorage.setItem("token", idToken);
+      navigate("/simulation/email/topic");
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "회원가입에 실패했습니다.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
   return (
     <main className="grid min-h-screen place-items-center overflow-hidden bg-[radial-gradient(circle_at_18%_25%,rgba(223,236,255,0.62),transparent_28%),linear-gradient(135deg,#fbfdff_0%,#f5f9ff_100%)] p-4 sm:p-8">
       <section
@@ -67,10 +88,16 @@ export const SignupPage = () => {
             </div>
           </div>
           <div className="mx-auto w-full max-w-[430px]">
+            {errorMessage && (
+              <p className="mb-3 text-sm font-medium text-red-500">
+                {errorMessage}
+              </p>
+            )}
+
             <AuthForm<SignupData>
               fields={signupFields}
               values={values}
-              buttonText="회원가입하기"
+              buttonText={isSubmitting ? "가입 중..." : "회원가입하기"}
               onChange={handleChange}
               onSubmit={handleSubmit}
             />
