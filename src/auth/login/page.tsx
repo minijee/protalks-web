@@ -5,6 +5,7 @@ import { LockIcon } from "../components/LockIcon";
 import { MailIcon } from "../components/MailIcon";
 import Sparkle from "../components/Sparkle";
 import type { LoginFormData } from "../type";
+import { signIn } from "../service/cognito";
 
 const loginFields: AuthField<LoginFormData>[] = [
   {
@@ -32,6 +33,8 @@ export const LoginPage = () => {
     email: "",
     password: "",
   });
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
 
   const handleChange = (name: keyof LoginFormData, value: string) => {
@@ -41,8 +44,20 @@ export const LoginPage = () => {
     }));
   };
 
-  const handleSubmit = () => {
-    navigate("/simulation/email/topic");
+  const handleSubmit = async () => {
+    setErrorMessage(null);
+    setIsSubmitting(true);
+    try {
+      const idToken = await signIn(values);
+      localStorage.setItem("token", idToken);
+      navigate("/simulation/email/topic");
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "로그인에 실패했습니다.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -71,10 +86,18 @@ export const LoginPage = () => {
               나의 회사 언어 레벨을 확인해보세요.
             </p>
 
+            {errorMessage && (
+              <p className="mb-3 text-sm font-medium text-red-500">
+                {errorMessage}
+              </p>
+            )}
+
             <AuthForm<LoginFormData>
               fields={loginFields}
               values={values}
-              buttonText="회사생활 연습 시작하기"
+              buttonText={
+                isSubmitting ? "로그인 중..." : "회사생활 연습 시작하기"
+              }
               onChange={handleChange}
               onSubmit={handleSubmit}
             />

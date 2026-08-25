@@ -90,7 +90,7 @@ export const EmailTopicPage = () => {
   };
 
   return (
-    <main className="grid min-h-screen place-items-center bg-[linear-gradient(135deg,#fbfdff_0%,#f4f8fe_100%)] p-4 sm:p-8">
+    <main className="grid min-h-[calc(100vh-4rem)] place-items-center bg-[linear-gradient(135deg,#fbfdff_0%,#f4f8fe_100%)] p-4 sm:p-8">
       <section className="mx-auto w-full max-w-[1040px] overflow-hidden rounded-[20px] border border-[#c7d9f6] bg-white shadow-[0_20px_55px_rgba(39,92,163,0.11)]">
         <header className="flex items-center justify-between border-b border-[#d7e3f4] bg-[#fbfdff] px-6 py-5 sm:px-9">
           <div>
