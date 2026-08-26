@@ -7,7 +7,7 @@ interface LocationState {
   result?: SimulationSubmitResponse;
 }
 
-const scoreLabels: { key: keyof EvaluationScores; label: string }[] = [
+export const scoreLabels: { key: keyof EvaluationScores; label: string }[] = [
   { key: "appropriateness", label: "상황 적합성" },
   { key: "politeness", label: "정중성" },
   { key: "business_expression", label: "공적 표현력" },
@@ -50,7 +50,7 @@ const typeByKey: Record<
   },
 };
 
-const deriveType = (scores: EvaluationScores) => {
+export const deriveType = (scores: EvaluationScores) => {
   let bestKey = scoreLabels[0].key;
   let bestScore = -1;
   for (const { key } of scoreLabels) {
