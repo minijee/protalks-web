@@ -1,105 +1,53 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-
-interface QuizQuestion {
-  id: number;
-  description: string;
-  example: string;
-  choices: string[];
-  answer: string;
-  meaning: string;
-}
-
-const questions: QuizQuestion[] = [
-  {
-    id: 1,
-    description: "‘오늘’을 뜻하는 격식 있는 회사 표현은 무엇일까요?",
-    example: "___ 오후까지 자료 공유 부탁드립니다.",
-    choices: ["명일", "금일", "익일", "당일"],
-    answer: "금일",
-    meaning: "오늘을 뜻하는 격식 있는 표현",
-  },
-  {
-    id: 2,
-    description: "받은 메일에 답장을 보내는 것을 뜻하는 표현은?",
-    example: "검토 후 ___드리겠습니다.",
-    choices: ["회신", "참조", "전달", "공유"],
-    answer: "회신",
-    meaning: "받은 메일에 답장을 보내는 것",
-  },
-  {
-    id: 3,
-    description: "업무와 관계가 있는 부서를 지칭하는 표현은?",
-    example: "___와 내용을 협의하겠습니다.",
-    choices: ["협력 회사", "유관 부서", "관련 사람", "담당 조직"],
-    answer: "유관 부서",
-    meaning: "해당 업무와 관계가 있는 부서",
-  },
-  {
-    id: 4,
-    description: "내용을 직접 확인했음을 명확히 알리는 표현은?",
-    example: "전달해주신 일정 ___.",
-    choices: ["알겠습니다", "확인했습니다", "이해했습니다", "봤습니다"],
-    answer: "확인했습니다",
-    meaning: "내용을 직접 확인했음을 알리는 표현",
-  },
-  {
-    id: 5,
-    description: "가능 여부를 가장 명확하게 전달하는 표현은?",
-    example: "수요일 오전 10시 참석 ___.",
-    choices: ["괜찮을 것 같아요", "될 것 같습니다", "가능합니다", "문제없어요"],
-    answer: "가능합니다",
-    meaning: "가능 여부를 명확하게 전달하는 표현",
-  },
-  {
-    id: 6,
-    description: "자료 전달을 정중하게 요청할 때 알맞은 표현은?",
-    example: "확정된 일정을 ___.",
-    choices: ["알려주세요", "보내주세요", "공유 부탁드립니다", "전달해요"],
-    answer: "공유 부탁드립니다",
-    meaning: "정보나 자료 전달을 정중하게 요청하는 표현",
-  },
-  {
-    id: 7,
-    description: "메일 내용을 함께 확인할 사람을 포함하는 기능은?",
-    example: "담당자를 ___에 추가했습니다.",
-    choices: ["회신", "전달", "참조", "첨부"],
-    answer: "참조",
-    meaning: "메일 내용을 함께 확인할 사람을 포함하는 것",
-  },
-  {
-    id: 8,
-    description: "최종 확인과 승인을 뜻하는 실무 표현은?",
-    example: "최종 시안을 ___해 주세요.",
-    choices: ["컨펌", "픽스", "홀드", "팔로업"],
-    answer: "컨펌",
-    meaning: "내용을 확인하고 승인하는 것",
-  },
-  {
-    id: 9,
-    description: "다음 날을 뜻하는 격식 있는 표현은?",
-    example: "___ 오전 중 회신드리겠습니다.",
-    choices: ["금일", "당일", "익일", "명주"],
-    answer: "익일",
-    meaning: "특정일의 다음 날을 뜻하는 표현",
-  },
-  {
-    id: 10,
-    description: "추후 다시 확인하거나 챙기는 것을 뜻하는 표현은?",
-    example: "해당 안건은 제가 ___하겠습니다.",
-    choices: ["팔로업", "컨펌", "킥오프", "홀드"],
-    answer: "팔로업",
-    meaning: "진행 상황을 추후 다시 확인하고 챙기는 것",
-  },
-];
+import type { VocabQuizQuestion } from "../../simulation/type";
+import { getVocabQuiz, submitVocabQuiz } from "../../api/vocabulary";
 
 export const VocabularyQuizPage = () => {
   const navigate = useNavigate();
+  const [questions, setQuestions] = useState<VocabQuizQuestion[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [emptyMessage, setEmptyMessage] = useState<string | null>(null);
+
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [answers, setAnswers] = useState<Record<string, string>>({});
   const [isComplete, setIsComplete] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const loadQuiz = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError(null);
+    setEmptyMessage(null);
+    setAnswers({});
+    setCurrentIndex(0);
+    setIsComplete(false);
+    try {
+      const res = await getVocabQuiz();
+      if (res.questions.length === 0) {
+        setEmptyMessage(
+          res.message ??
+            "아직 학습할 새 단어가 없어요. 시뮬레이션을 더 진행해보세요!",
+        );
+        setQuestions([]);
+      } else {
+        setQuestions(res.questions);
+      }
+    } catch {
+      setLoadError("퀴즈를 불러오는 중 문제가 발생했어요. 다시 시도해주세요.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadQuiz();
+  }, [loadQuiz]);
+
   const currentQuestion = questions[currentIndex];
-  const selectedAnswer = answers[currentQuestion.id];
+  const selectedAnswer = currentQuestion
+    ? answers[currentQuestion.id]
+    : undefined;
   const score = questions.filter(
     (question) => answers[question.id] === question.answer,
   ).length;
@@ -108,17 +56,86 @@ export const VocabularyQuizPage = () => {
   );
 
   const selectAnswer = (choice: string) => {
+    if (!currentQuestion) return;
     setAnswers((current) => ({ ...current, [currentQuestion.id]: choice }));
+  };
+
+  const finishQuiz = async () => {
+    setIsComplete(true);
+    setIsSubmitting(true);
+    try {
+      await submitVocabQuiz({
+        results: questions.map((question) => ({
+          vocabId: question.id,
+          correct: answers[question.id] === question.answer,
+        })),
+      });
+    } catch {
+      // 채점 결과 저장에 실패해도 화면상 결과는 그대로 보여줌 — 다시 풀 때 재시도됨
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const goNext = () => {
     if (!selectedAnswer) return;
     if (currentIndex === questions.length - 1) {
-      setIsComplete(true);
+      finishQuiz();
       return;
     }
     setCurrentIndex((current) => current + 1);
   };
+
+  if (isLoading) {
+    return (
+      <main className="grid min-h-[calc(100vh-4rem)] place-items-center bg-[#f5f9ff] p-4 text-center sm:p-8">
+        <p className="text-sm font-semibold text-[#8a98aa]">
+          퀴즈를 준비하고 있어요...
+        </p>
+      </main>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <main className="grid min-h-[calc(100vh-4rem)] place-items-center bg-[#f5f9ff] p-4 text-center sm:p-8">
+        <div>
+          <p className="text-sm font-semibold text-[#d4380d]">{loadError}</p>
+          <button
+            className="mt-4 h-11 rounded-lg bg-[#0868f5] px-6 text-sm font-bold text-white"
+            type="button"
+            onClick={loadQuiz}
+          >
+            다시 시도
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  if (emptyMessage) {
+    return (
+      <main className="grid min-h-[calc(100vh-4rem)] place-items-center bg-[#f5f9ff] p-4 text-center sm:p-8">
+        <div className="max-w-md">
+          <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-[#eaf3ff] text-2xl">
+            📚
+          </div>
+          <p className="mt-4 text-sm font-bold text-[#526174]">
+            {emptyMessage}
+          </p>
+          <button
+            className="mt-6 h-11 rounded-lg bg-[#0868f5] px-6 text-sm font-bold text-white"
+            type="button"
+            onClick={() => navigate("/vocabulary")}
+          >
+            단어장으로 돌아가기
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  if (!currentQuestion) return null;
 
   return (
     <main className="grid min-h-[calc(100vh-4rem)] place-items-center bg-[#f5f9ff] p-4 sm:p-8">
@@ -235,11 +252,13 @@ export const VocabularyQuizPage = () => {
                   {score} / {questions.length}
                 </p>
                 <p className="mt-3 text-sm font-bold text-[#344054]">
-                  {score >= 8
-                    ? "회사 언어 감각이 뛰어나요!"
-                    : score >= 5
-                      ? "조금만 더 확인하면 완벽해요!"
-                      : "헷갈린 표현을 다시 살펴보세요!"}
+                  {isSubmitting
+                    ? "결과를 저장하고 있어요..."
+                    : score >= questions.length * 0.8
+                      ? "회사 언어 감각이 뛰어나요!"
+                      : score >= questions.length * 0.5
+                        ? "조금만 더 확인하면 완벽해요!"
+                        : "헷갈린 표현을 다시 살펴보세요!"}
                 </p>
                 <div className="mt-6 grid grid-cols-2 gap-3">
                   <div className="rounded-lg border border-[#cfe7d5] bg-[#f4fbf5] p-3">
@@ -277,7 +296,7 @@ export const VocabularyQuizPage = () => {
                             {question.answer}
                           </strong>
                           <span className="text-[11px] text-[#e24232]">
-                            내 답: {answers[question.id]}
+                            내 답: {answers[question.id] ?? "-"}
                           </span>
                         </div>
                         <p className="mt-1 text-xs leading-5 text-[#65758b]">
@@ -304,11 +323,7 @@ export const VocabularyQuizPage = () => {
               <button
                 className="h-11 flex-1 rounded-lg bg-[#0868f5] px-6 text-sm font-bold text-white sm:flex-none"
                 type="button"
-                onClick={() => {
-                  setAnswers({});
-                  setCurrentIndex(0);
-                  setIsComplete(false);
-                }}
+                onClick={loadQuiz}
               >
                 다시 풀기
               </button>
