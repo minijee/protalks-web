@@ -1,62 +1,26 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import type { EmailSimulationTopic, RouletteStatus } from "../../type";
+import type { RouletteStatus, Scenario } from "../../type";
+import { getRandomScenario } from "../../../api/simulation";
 
-const emailTopics: EmailSimulationTopic[] = [
-  {
-    id: 1,
-    title: "연차 사용 신청",
-    description: "연차 사용을 정중하게 요청하는 메일을 작성해보세요.",
-    recipient: "최성현 팀장",
-    reference: "김나라 대리",
-    deadline: "11월 25일(월)",
-  },
-  {
-    id: 2,
-    title: "회의 일정 변경",
-    description: "참석자에게 변경된 회의 일정을 안내해보세요.",
-    recipient: "프로젝트 참여자",
-    deadline: "오늘 오후 3시",
-  },
-  {
-    id: 3,
-    title: "업무 협조 요청",
-    description: "다른 팀에 필요한 자료와 협조를 요청해보세요.",
-    recipient: "마케팅팀",
-    reference: "박지민 매니저",
-  },
-  {
-    id: 4,
-    title: "프로젝트 진행 공유",
-    description: "프로젝트의 현재 상황과 다음 일정을 공유해보세요.",
-    recipient: "프로젝트 관계자",
-    deadline: "이번 주 금요일",
-  },
-  {
-    id: 5,
-    title: "자료 검토 요청",
-    description: "작성한 자료의 검토와 피드백을 요청해보세요.",
-    recipient: "김나라 대리",
-    deadline: "내일 오전",
-  },
-  {
-    id: 6,
-    title: "고객 문의 답변",
-    description: "고객 문의에 친절하고 명확하게 답변해보세요.",
-    recipient: "이은정 고객",
-  },
+// 릴이 도는 동안 보여줄 필러 라벨(실제 시나리오와 무관 — 시각 연출용)
+const reelFillerLabels = [
+  "연차 사용 신청",
+  "회의 일정 조율",
+  "업무 협조 요청",
+  "진행 상황 공유",
+  "자료 검토 요청",
+  "고객 문의 응대",
 ];
-
-// TODO: 서버 연동 시 이 함수 내부만 API 요청으로 교체합니다.
-const getEmailTopic = async () =>
-  emailTopics[Math.floor(Math.random() * emailTopics.length)];
 
 export const EmailTopicPage = () => {
   const navigate = useNavigate();
   const [status, setStatus] = useState<RouletteStatus>("idle");
   const [displayIndex, setDisplayIndex] = useState(0);
-  const [selectedTopic, setSelectedTopic] =
-    useState<EmailSimulationTopic | null>(null);
+  const [selectedScenario, setSelectedScenario] = useState<Scenario | null>(
+    null,
+  );
+  const [error, setError] = useState<string | null>(null);
   const timerRef = useRef<number | null>(null);
   const reelRef = useRef<number | null>(null);
 
@@ -70,23 +34,28 @@ export const EmailTopicPage = () => {
   const spinRoulette = async () => {
     if (status === "spinning") return;
     setStatus("spinning");
-    setSelectedTopic(null);
-
-    const topic = await getEmailTopic();
-    const selectedIndex = emailTopics.findIndex((item) => item.id === topic.id);
+    setSelectedScenario(null);
+    setError(null);
 
     if (reelRef.current) window.clearInterval(reelRef.current);
     reelRef.current = window.setInterval(() => {
-      setDisplayIndex((current) => (current + 1) % emailTopics.length);
+      setDisplayIndex((current) => (current + 1) % reelFillerLabels.length);
     }, 140);
 
-    if (timerRef.current) window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => {
+    try {
+      const scenario = await getRandomScenario("MAIL");
+
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+      timerRef.current = window.setTimeout(() => {
+        if (reelRef.current) window.clearInterval(reelRef.current);
+        setSelectedScenario(scenario);
+        setStatus("selected");
+      }, 2000);
+    } catch {
       if (reelRef.current) window.clearInterval(reelRef.current);
-      setDisplayIndex(selectedIndex);
-      setSelectedTopic(topic);
-      setStatus("selected");
-    }, 2800);
+      setStatus("idle");
+      setError("주제를 불러오지 못했어요. 다시 시도해주세요.");
+    }
   };
 
   return (
@@ -131,15 +100,19 @@ export const EmailTopicPage = () => {
                 >
                   {[-1, 0, 1].map((offset) => {
                     const index =
-                      (displayIndex + offset + emailTopics.length) %
-                      emailTopics.length;
+                      (displayIndex + offset + reelFillerLabels.length) %
+                      reelFillerLabels.length;
                     const isCenter = offset === 0;
+                    const label =
+                      status === "selected" && isCenter && selectedScenario
+                        ? selectedScenario.title
+                        : reelFillerLabels[index];
                     return (
                       <div
                         className={`flex items-center justify-center border-[#e8eef6] px-5 text-center transition-colors duration-200 ${offset !== 1 ? "border-b" : ""} ${isCenter ? "text-xl font-extrabold tracking-[-0.04em] text-[#1769d2]" : "text-sm font-medium text-[#a2adba]"}`}
                         key={offset}
                       >
-                        {emailTopics[index].title}
+                        {label}
                       </div>
                     );
                   })}
@@ -165,6 +138,12 @@ export const EmailTopicPage = () => {
                 </span>
               </div>
             </div>
+
+            {error && (
+              <p className="mt-3 text-xs font-semibold text-[#d4380d]">
+                {error}
+              </p>
+            )}
 
             <button
               className="mt-8 flex h-14 w-full max-w-[320px] cursor-pointer items-center justify-center gap-2 rounded-[9px] bg-linear-to-r from-[#0873f9] to-[#005de9] text-base font-bold text-white shadow-[0_9px_22px_rgba(0,102,240,0.22)] transition hover:-translate-y-px disabled:cursor-wait disabled:opacity-70"
@@ -199,48 +178,38 @@ export const EmailTopicPage = () => {
               </p>
             </div>
 
-            {selectedTopic ? (
+            {selectedScenario ? (
               <div className="relative mt-5 rounded-lg border border-[#efbd43] bg-linear-to-br from-[#fffbed] to-[#fff6d5] p-6 shadow-[0_10px_22px_rgba(74,91,120,0.11)]">
                 <div className="absolute -top-3 right-8 h-8 w-3 rotate-[18deg] rounded-full border-2 border-[#39475b]" />
                 <span className="rounded-full bg-[#0868f5] px-3 py-1 text-xs font-bold text-white">
                   선택 완료
                 </span>
                 <h3 className="mt-4 text-2xl font-black tracking-[-0.04em] text-[#202b3c]">
-                  {selectedTopic.title}
+                  {selectedScenario.title}
                 </h3>
-                <p className="mt-2 text-sm leading-6 text-[#526174]">
-                  {selectedTopic.description}
+                <p className="mt-2 max-h-[200px] overflow-y-auto pr-1 text-sm leading-6 whitespace-pre-line text-[#526174]">
+                  {selectedScenario.situationPrompt}
                 </p>
                 <dl className="mt-5 grid gap-2 border-t border-[#e8cf88] pt-4 text-sm">
                   <div className="flex gap-3">
-                    <dt className="w-14 font-bold text-[#344054]">받는 사람</dt>
+                    <dt className="w-14 font-bold text-[#344054]">상대방</dt>
                     <dd className="text-[#59677a]">
-                      {selectedTopic.recipient}
+                      {selectedScenario.counterpartRole}
                     </dd>
                   </div>
-                  {selectedTopic.reference && (
-                    <div className="flex gap-3">
-                      <dt className="w-14 font-bold text-[#344054]">참조</dt>
-                      <dd className="text-[#59677a]">
-                        {selectedTopic.reference}
-                      </dd>
-                    </div>
-                  )}
-                  {selectedTopic.deadline && (
-                    <div className="flex gap-3">
-                      <dt className="w-14 font-bold text-[#344054]">기한</dt>
-                      <dd className="text-[#59677a]">
-                        {selectedTopic.deadline}
-                      </dd>
-                    </div>
-                  )}
+                  <div className="flex gap-3">
+                    <dt className="w-14 font-bold text-[#344054]">난이도</dt>
+                    <dd className="text-[#59677a]">
+                      {"★".repeat(selectedScenario.difficulty)}
+                    </dd>
+                  </div>
                 </dl>
                 <button
                   className="mt-6 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#0868f5] text-sm font-bold text-white transition hover:bg-[#005bd7]"
                   type="button"
                   onClick={() =>
                     navigate("/simulation/email", {
-                      state: { topic: selectedTopic },
+                      state: { scenario: selectedScenario },
                     })
                   }
                 >

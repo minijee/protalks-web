@@ -1,18 +1,19 @@
 import { useLocation, useNavigate } from "react-router";
-import type { EmailSimulationTopic } from "../type";
+import type { Contact, Scenario } from "../type";
 import { useEffect, useRef, useState } from "react";
 
 interface LocationState {
-  topic?: EmailSimulationTopic;
+  scenario?: Scenario;
 }
 
-const defaultTopic: EmailSimulationTopic = {
-  id: 1,
+// 룰렛 페이지를 거치지 않고 직접 들어온 경우를 대비한 안전장치용 폴백
+const fallbackScenario: Scenario = {
+  scenarioId: "",
   title: "연차 사용 신청",
-  description: "연차 사용을 위해 팀장님께 메일을 작성해주세요.",
-  recipient: "최성현 팀장",
-  reference: "김나라 대리",
-  deadline: "11월 25일(월)",
+  situationPrompt: "연차 사용을 위해 팀장님께 메일을 작성해주세요.",
+  counterpartRole: "팀장",
+  difficulty: 2,
+  contacts: [],
 };
 
 const tips = [
@@ -22,50 +23,41 @@ const tips = [
   "마무리 인사",
 ];
 
-interface Contact {
-  name: string;
-  email: string;
-}
-
-const contacts: Contact[] = [
-  { name: "최성현 팀장", email: "seonghyeon.choi@company.com" },
-  { name: "김나라 대리", email: "nara.kim@company.com" },
-  { name: "이민호 대리", email: "minho.lee@company.com" },
-  { name: "박지민 매니저", email: "jimin.park@company.com" },
-  { name: "정유진 사원", email: "yujin.jeong@company.com" },
-];
-
-const findContact = (name?: string) =>
-  contacts.find((contact) => contact.name === name);
-
 export const EmailPage = () => {
   const { state } = useLocation();
   const navigate = useNavigate();
-  const topic = (state as LocationState | null)?.topic || defaultTopic;
+  const scenario =
+    (state as LocationState | null)?.scenario || fallbackScenario;
+  const contacts = scenario.contacts ?? [];
 
   const [subject, setSubject] = useState("");
   const [content, setContent] = useState("");
-  const [recipients, setRecipients] = useState<Contact[]>(() => {
-    const contact = findContact(topic.recipient);
-    return contact ? [contact] : [];
-  });
-  const [references, setReferences] = useState<Contact[]>(() => {
-    const contact = findContact(topic.reference);
-    return contact ? [contact] : [];
-  });
+  // ⚠️ 정답 수신자/참조는 서버가 절대 내려주지 않으므로 자동 선택하지 않고
+  //    사용자가 contacts 목록에서 직접 골라야 함
+  const [recipients, setRecipients] = useState<Contact[]>([]);
+  const [references, setReferences] = useState<Contact[]>([]);
   const [hiddenReferences, setHiddenReferences] = useState<Contact[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = () => {
+    if (!subject.trim() || !content.trim()) {
+      setError("제목과 본문을 모두 작성해주세요.");
+      return;
+    }
+    if (recipients.length === 0) {
+      setError("받는 사람을 한 명 이상 선택해주세요.");
+      return;
+    }
+    setError(null);
+
     navigate("/simulation/chat/loading", {
       state: {
-        email: {
-          topicId: topic.id,
-          recipients,
-          references,
-          hiddenReferences,
-          subject,
-          content,
-        },
+        mailScenarioId: scenario.scenarioId,
+        mailTitle: subject,
+        mailBody: content,
+        recipients,
+        references,
+        hiddenReferences,
       },
     });
   };
@@ -96,34 +88,9 @@ export const EmailPage = () => {
                 상황 안내
               </h2>
 
-              <p className="mt-3 text-sm leading-6 text-[#344054]">
-                {topic.description}
+              <p className="mt-3 max-h-[360px] overflow-y-auto pr-1 text-sm leading-6 whitespace-pre-line text-[#344054]">
+                {scenario.situationPrompt}
               </p>
-
-              <ul className="mt-4 grid gap-2 text-[13px] text-[#344054]">
-                {topic.deadline && (
-                  <li className="flex gap-2">
-                    <span>•</span>
-                    <span>
-                      연차일: <strong>{topic.deadline}</strong>
-                    </span>
-                  </li>
-                )}
-
-                {topic.reference && (
-                  <li className="flex gap-2">
-                    <span>•</span>
-                    <span>
-                      인수인계: <strong>{topic.reference}</strong>
-                    </span>
-                  </li>
-                )}
-
-                <li className="flex gap-2">
-                  <span>•</span>
-                  <span>긴급 연락처 포함</span>
-                </li>
-              </ul>
             </section>
 
             <section className="rounded-xl border border-[#d5e2f3] bg-white p-4">
@@ -151,18 +118,21 @@ export const EmailPage = () => {
               <RecipientSelect
                 label="받는 사람"
                 placeholder="받는 사람 검색"
+                contacts={contacts}
                 selected={recipients}
                 onChange={setRecipients}
               />
               <RecipientSelect
                 label="참조"
                 placeholder="참조할 사람 검색"
+                contacts={contacts}
                 selected={references}
                 onChange={setReferences}
               />
               <RecipientSelect
                 label="숨은 참조"
                 placeholder="숨은 참조 검색"
+                contacts={contacts}
                 selected={hiddenReferences}
                 onChange={setHiddenReferences}
               />
@@ -174,7 +144,7 @@ export const EmailPage = () => {
                   className="h-11 rounded-lg border border-[#cfdaea] px-4 text-sm outline-none transition placeholder:text-[#9aa8ba] focus:border-[#0868f5] focus:ring-3
                     focus:ring-[#0868f5]/10"
                   value={subject}
-                  placeholder={`${topic.title} 드립니다.`}
+                  placeholder={`${scenario.title} 관련 메일 제목을 입력하세요`}
                   onChange={(event) => setSubject(event.target.value)}
                 />
               </label>
@@ -219,6 +189,12 @@ export const EmailPage = () => {
               />
             </div>
 
+            {error && (
+              <p className="mt-3 text-xs font-semibold text-[#d4380d]">
+                {error}
+              </p>
+            )}
+
             {/* 하단 버튼 */}
             <footer className="mt-auto flex items-center justify-between pt-5">
               <button
@@ -248,6 +224,7 @@ export const EmailPage = () => {
 interface RecipientSelectProps {
   label: string;
   placeholder: string;
+  contacts: Contact[];
   selected: Contact[];
   onChange: (contacts: Contact[]) => void;
 }
@@ -255,6 +232,7 @@ interface RecipientSelectProps {
 const RecipientSelect = ({
   label,
   placeholder,
+  contacts,
   selected,
   onChange,
 }: RecipientSelectProps) => {
@@ -371,6 +349,7 @@ const RecipientSelect = ({
                       <span className="min-w-0">
                         <strong className="block text-[13px] text-[#344054]">
                           {contact.name}
+                          {contact.role ? ` · ${contact.role}` : ""}
                         </strong>
                         <span className="block truncate text-xs text-[#8b98aa]">
                           {contact.email}

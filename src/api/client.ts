@@ -34,18 +34,22 @@ axiosClient.interceptors.response.use(
 );
 
 export const http = {
-    get: <T>(url: string, config = {}) => {
-        axiosClient.get<T>(url, config).then(response => response.data);
-    },
-    post: <T, D=unknown>(url: string, data?: D, config = {}) => {
-        axiosClient.post<T>(url, data, config).then(response => response.data);
-    },
-    put: <T, D=unknown>(url: string, data?: D, config = {}) => {
-        axiosClient.put<T>(url, data, config).then(response => response.data);
-    },
-    delete: <T>(url: string, config = {}) => {
-        axiosClient.delete<T>(url, config).then(response => response.data);
-    }
-}
+  get: <T>(url: string, config = {}) => {
+    return axiosClient.get<T>(url, config).then((response) => response.data);
+  },
+  post: <T, D = unknown>(url: string, data?: D, config = {}) => {
+    return axiosClient
+      .post<T>(url, data, config)
+      .then((response) => response.data);
+  },
+  put: <T, D = unknown>(url: string, data?: D, config = {}) => {
+    return axiosClient
+      .put<T>(url, data, config)
+      .then((response) => response.data);
+  },
+  delete: <T>(url: string, config = {}) => {
+    return axiosClient.delete<T>(url, config).then((response) => response.data);
+  },
+};
 
 export default axiosClient;
