@@ -62,3 +62,25 @@ export interface Evaluation {
   chat: EvaluationBlock;
   overall: OverallEvaluationBlock;
 }
+
+// 개인화 단어장 (2026-08-26) — GET /vocabulary 응답의 각 항목. vocab_entries.is_learned 기준으로 상태 매핑
+export type VocabularyStatus = "saved" | "completed";
+
+export interface VocabularyWord {
+  id: string;
+  word: string;
+  meaning: string;
+  // 옛 데이터는 예문이 없을 수 있어 null 가능
+  example: string | null;
+  status: VocabularyStatus;
+}
+
+// GET /vocabulary/quiz 응답의 각 문제
+export interface VocabQuizQuestion {
+  id: string;
+  description: string;
+  example: string;
+  choices: string[];
+  answer: string;
+  meaning: string;
+}
