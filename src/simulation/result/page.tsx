@@ -302,7 +302,10 @@ export const SimulationResultPage = () => {
                     <p className="mt-2 text-[11px] font-semibold text-[#9aa8ba]">
                       평소 표현: {vocab.original}
                     </p>
-                    <p className="mt-2 text-[13px] leading-5 text-[#59677a]">
+                    <p className="mt-2 text-[13px] leading-5 font-bold text-[#344054]">
+                      {vocab.definition}
+                    </p>
+                    <p className="mt-1 text-[13px] leading-5 text-[#59677a]">
                       {vocab.reason}
                     </p>
                   </article>

@@ -41,12 +41,20 @@ export interface ExpressionSuggestion {
   reason: string;
 }
 
+// 단어 학습 카드 — 표현 분석(ExpressionSuggestion)과 달리 뜻(definition)이 함께 옴 (2026-08-26)
+export interface VocabSuggestion {
+  original: string;
+  suggestion: string;
+  definition: string;
+  reason: string;
+}
+
 export interface OverallEvaluationBlock {
   scores: EvaluationScores;
   totalScore: number;
   feedback: string;
   expressionSuggestions: ExpressionSuggestion[]; // 표현 분석 (문장/구 단위, 최대 5개)
-  vocabSuggestions: ExpressionSuggestion[]; // 단어 학습 (단어 단위, 개인 단어장에도 저장됨)
+  vocabSuggestions: VocabSuggestion[]; // 단어 학습 (단어 단위, 개인 단어장에도 저장됨)
 }
 
 export interface Evaluation {
