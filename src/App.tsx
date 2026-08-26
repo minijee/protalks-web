@@ -8,6 +8,7 @@ import { ChatPage } from "./simulation/chat/page";
 import { SimulationResultPage } from "./simulation/result/page";
 import { VocabularyPage } from "./vocabulary/page";
 import { VocabularyQuizPage } from "./vocabulary/quiz/page";
+import { SharePage } from "./share/page";
 import { Layout } from "./components/Layout";
 
 function App() {
@@ -16,6 +17,7 @@ function App() {
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
+      <Route path="/share/:token" element={<SharePage />} />
 
       <Route element={<Layout />}>
         <Route path="/simulation/email/topic" element={<EmailTopicPage />} />
