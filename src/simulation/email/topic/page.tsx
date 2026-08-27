@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import type { RouletteStatus, Scenario } from "../../type";
 import { getRandomScenario } from "../../../api/simulation";
 
@@ -174,6 +174,13 @@ export const EmailTopicPage = () => {
                 "주제 뽑기"
               )}
             </button>
+
+            <Link
+              to="/vocabulary"
+              className="mt-4 flex h-9 items-center gap-1.5 rounded-full border border-[#d5e2f3] bg-white px-4 text-xs font-bold text-[#5d6b7e] shadow-[0_2px_8px_rgba(39,92,163,0.08)] transition hover:bg-[#f3f8ff] hover:text-[#0868f5]"
+            >
+              📖 내 단어장 보러 가기
+            </Link>
           </div>
 
           <div className="relative min-h-[390px]">
