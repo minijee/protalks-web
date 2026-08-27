@@ -33,3 +33,14 @@ export const submitVocabQuiz = (payload: VocabQuizSubmitPayload) =>
     "/vocabulary/quiz/submit",
     payload,
   );
+
+// POST /vocabulary/{vocabId}/relearn — 학습 완료(is_learned=true) 상태를 다시 저장한 표현(false)으로 되돌림
+export interface RelearnVocabResponse {
+  updated: boolean;
+}
+
+export const relearnVocabWord = (vocabId: string) =>
+  http.post<RelearnVocabResponse, Record<string, never>>(
+    `/vocabulary/${vocabId}/relearn`,
+    {},
+  );
