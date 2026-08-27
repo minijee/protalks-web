@@ -13,7 +13,7 @@ import {
   themeStyles,
 } from "../simulation/result/page";
 import { RadarChart } from "../components/RadarChart";
-import logo from "../../../logo-large.png";
+import logo from "../assets/logo-large.png";
 
 const VOCAB_PREVIEW_COUNT = 3;
 
