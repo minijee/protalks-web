@@ -8,7 +8,7 @@ import type { SignupData } from "../type";
 import Sparkle from "../components/Sparkle";
 import { signUp, signIn } from "../service/cognito";
 import { translateAuthError } from "../service/authErrors";
-import logo from "../../../../logo-large.png";
+import logo from "../../assets/logo-large.png";
 
 const signupFields: AuthField<SignupData>[] = [
   {
