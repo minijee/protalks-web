@@ -109,7 +109,9 @@ const parseSituationPrompt = (prompt: string): ParsedSituation => {
     });
 
   const materials: ParsedMaterial[] = (sections["기초 자료"] ?? "")
-    .split(/(?=-\s*[^:]+:)/)
+    // 값 안에 "->" 같은 하이픈이 섞여 있어도 새 항목으로 오인하지 않도록,
+    // 라벨 부분에는 하이픈이 없다는 조건을 추가해서 경계를 더 엄격하게 판정
+    .split(/(?=-\s*[^:-]+:)/)
     .map((item) => item.trim())
     .filter(Boolean)
     .map((item) => {

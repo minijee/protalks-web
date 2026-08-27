@@ -59,23 +59,27 @@ interface ParsedSituation {
 }
 
 // situationPrompt를 "[등장인물 및 역할] / [기초 자료] / [미션]" 섹션 단위로 파싱.
-// 대괄호 섹션이 없는 텍스트(폴백 시나리오 등)는 summary만 채우고 나머지는 빈 배열로 반환.
+// 실제 데이터는 줄바꿈 없이 한 줄로 이어져 있으므로, "N. " / "- 라벨:" / "[태그]" 같은
+// 패턴 "앞"에서 lookahead로 끊어내는 방식으로 항목을 분리한다.
 const parseSituationPrompt = (prompt: string): ParsedSituation => {
   const summary = prompt.split("[")[0].trim();
 
   const sections: Record<string, string> = {};
-  const sectionRegex = /\[([^\]]+)\]\s*([\s\S]*?)(?=\n\[[^\]]+\]|$)/g;
+  // "미션" 섹션 내부에 [이해력] 같은 태그가 또 대괄호로 들어있어서, 아무 대괄호나
+  // 섹션 경계로 보면 안 됨 — 실제 상위 섹션 이름 3개만 경계로 인정한다.
+  const sectionRegex =
+    /\[(등장인물 및 역할|기초 자료|미션)\]\s*([\s\S]*?)(?=\[(?:등장인물 및 역할|기초 자료|미션)\]|$)/g;
   let match: RegExpExecArray | null;
   while ((match = sectionRegex.exec(prompt)) !== null) {
     sections[match[1].trim()] = match[2].trim();
   }
 
   const characters: ParsedCharacter[] = (sections["등장인물 및 역할"] ?? "")
-    .split(/\n+/)
-    .map((line) => line.trim())
+    .split(/(?=\d+\.\s)/)
+    .map((item) => item.trim())
     .filter(Boolean)
-    .map((line) => {
-      const cleaned = line.replace(/^\d+\.\s*/, "");
+    .map((item) => {
+      const cleaned = item.replace(/^\d+\.\s*/, "");
       const parsed = cleaned.match(/^(.+?)\s*\(([^)]+)\)\s*:\s*(.*)$/);
       return parsed
         ? {
@@ -87,21 +91,23 @@ const parseSituationPrompt = (prompt: string): ParsedSituation => {
     });
 
   const materials: ParsedMaterial[] = (sections["기초 자료"] ?? "")
-    .split(/\n+/)
-    .map((line) => line.trim())
+    // 값 안에 "->" 같은 하이픈이 섞여 있어도 새 항목으로 오인하지 않도록,
+    // 라벨 부분에는 하이픈이 없다는 조건을 추가해서 경계를 더 엄격하게 판정
+    .split(/(?=-\s*[^:-]+:)/)
+    .map((item) => item.trim())
     .filter(Boolean)
-    .map((line) => {
-      const cleaned = line.replace(/^-\s*/, "");
+    .map((item) => {
+      const cleaned = item.replace(/^-\s*/, "");
       const [label, ...rest] = cleaned.split(":");
       return { label: label.trim(), value: rest.join(":").trim() };
     });
 
   const missions: ParsedMission[] = (sections["미션"] ?? "")
-    .split(/\n+/)
-    .map((line) => line.trim())
+    .split(/(?=\d+\.\s*\[)/)
+    .map((item) => item.trim())
     .filter(Boolean)
-    .map((line) => {
-      const cleaned = line.replace(/^\d+\.\s*/, "");
+    .map((item) => {
+      const cleaned = item.replace(/^\d+\.\s*/, "");
       const tagged = cleaned.match(/^\[([^\]]+)\]\s*(.*)$/);
       return tagged
         ? { tag: tagged[1].trim(), instruction: tagged[2].trim() }
