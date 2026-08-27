@@ -10,6 +10,7 @@ import { VocabularyPage } from "./vocabulary/page";
 import { VocabularyQuizPage } from "./vocabulary/quiz/page";
 import { SharePage } from "./share/page";
 import { Layout } from "./components/Layout";
+import { AdminKnowledgeCandidatesPage } from "./admin/knowledge-candidates/page";
 
 function App() {
   return (
@@ -27,6 +28,10 @@ function App() {
         <Route path="/simulation/result" element={<SimulationResultPage />} />
         <Route path="/vocabulary" element={<VocabularyPage />} />
         <Route path="/vocabulary/quiz" element={<VocabularyQuizPage />} />
+        <Route
+          path="/admin/knowledge-candidates"
+          element={<AdminKnowledgeCandidatesPage />}
+        />
       </Route>
 
       <Route path="*" element={<Navigate to="/login" replace />} />
