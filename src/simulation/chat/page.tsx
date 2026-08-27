@@ -80,7 +80,10 @@ const missionTagStyles: Record<string, { bg: string; text: string }> = {
 // 실제 데이터는 줄바꿈 없이 한 줄로 이어져 있으므로, "N. " / "- 라벨:" / "[태그]" 같은
 // 패턴 "앞"에서 lookahead로 끊어내는 방식으로 항목을 분리한다.
 const parseSituationPrompt = (prompt: string): ParsedSituation => {
-  const summary = prompt.split("[")[0].trim();
+  // DB에 실제 줄바꿈 대신 리터럴 "\n"(백슬래시+n) 두 글자가 그대로 들어있는 경우까지
+  // 방어적으로 공백으로 정규화 — 실제 줄바꿈 문자에는 영향 없음
+  const normalized = prompt.replace(/\\n/g, " ");
+  const summary = normalized.split("[")[0].trim();
 
   const sections: Record<string, string> = {};
   // "미션" 섹션 내부에 [이해력] 같은 태그가 또 대괄호로 들어있어서, 아무 대괄호나
@@ -88,7 +91,7 @@ const parseSituationPrompt = (prompt: string): ParsedSituation => {
   const sectionRegex =
     /\[(등장인물 및 역할|기초 자료|미션)\]\s*([\s\S]*?)(?=\[(?:등장인물 및 역할|기초 자료|미션)\]|$)/g;
   let match: RegExpExecArray | null;
-  while ((match = sectionRegex.exec(prompt)) !== null) {
+  while ((match = sectionRegex.exec(normalized)) !== null) {
     sections[match[1].trim()] = match[2].trim();
   }
 
@@ -98,14 +101,25 @@ const parseSituationPrompt = (prompt: string): ParsedSituation => {
     .filter(Boolean)
     .map((item) => {
       const cleaned = item.replace(/^\d+\.\s*/, "");
-      const parsed = cleaned.match(/^(.+?)\s*\(([^)]+)\)\s*:\s*(.*)$/);
-      return parsed
-        ? {
-            name: parsed[1].trim(),
-            role: parsed[2].trim(),
-            description: parsed[3].trim(),
-          }
-        : { name: cleaned, role: "", description: "" };
+      // "이름 (역할): 설명" 형태 우선 시도
+      const withRole = cleaned.match(/^(.+?)\s*\(([^)]+)\)\s*:\s*(.*)$/);
+      if (withRole) {
+        return {
+          name: withRole[1].trim(),
+          role: withRole[2].trim(),
+          description: withRole[3].trim(),
+        };
+      }
+      // 역할 괄호가 없는 "이름: 설명" 형태(예: "팀원 전원: 협업 대상 동료") 대응
+      const withoutRole = cleaned.match(/^(.+?)\s*:\s*(.*)$/);
+      if (withoutRole) {
+        return {
+          name: withoutRole[1].trim(),
+          role: "",
+          description: withoutRole[2].trim(),
+        };
+      }
+      return { name: cleaned, role: "", description: "" };
     });
 
   const materials: ParsedMaterial[] = (sections["기초 자료"] ?? "")
