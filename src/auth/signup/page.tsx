@@ -7,6 +7,7 @@ import { UserIcon } from "../components/UserIcon";
 import type { SignupData } from "../type";
 import Sparkle from "../components/Sparkle";
 import { signUp, signIn } from "../service/cognito";
+import { translateAuthError } from "../service/authErrors";
 
 const signupFields: AuthField<SignupData>[] = [
   {
@@ -60,9 +61,7 @@ export const SignupPage = () => {
       localStorage.setItem("token", idToken);
       navigate("/simulation/email/topic");
     } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : "회원가입에 실패했습니다.",
-      );
+      setErrorMessage(translateAuthError(err, "회원가입에 실패했습니다."));
     } finally {
       setIsSubmitting(false);
     }
