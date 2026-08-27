@@ -7,7 +7,7 @@ import Sparkle from "../components/Sparkle";
 import type { LoginFormData } from "../type";
 import { signIn } from "../service/cognito";
 import { translateAuthError } from "../service/authErrors";
-import logo from "../../../../logo-large.png";
+import logo from "../../assets/logo-large.png";
 
 // JWT의 payload(두 번째 세그먼트)만 base64url 디코드해서 cognito:groups에 "Admins"가 있는지 확인.
 // 서명 검증은 하지 않음(어차피 이 값은 화면 이동 방향만 결정 — 실제 관리자 API 접근 권한은
