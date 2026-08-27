@@ -23,12 +23,107 @@ const tips = [
   "마무리 인사",
 ];
 
+const missionTagStyles: Record<
+  string,
+  { bar: string; bg: string; text: string }
+> = {
+  이해력: { bar: "#0868f5", bg: "#eaf3ff", text: "#0868f5" },
+  "명확도/공적 매너": { bar: "#c98a1f", bg: "#fff3e0", text: "#c98a1f" },
+  "정확도/표현력": { bar: "#1f9d55", bg: "#eafaf0", text: "#1f9d55" },
+  "형식/공적 매너": { bar: "#7b3fe4", bg: "#f3eaff", text: "#7b3fe4" },
+  default: { bar: "#8b98aa", bg: "#f1f3f6", text: "#5d6b7e" },
+};
+
+interface ParsedCharacter {
+  name: string;
+  role: string;
+  description: string;
+}
+
+interface ParsedMaterial {
+  label: string;
+  value: string;
+}
+
+interface ParsedMission {
+  tag: string | null;
+  instruction: string;
+}
+
+interface ParsedSituation {
+  summary: string;
+  characters: ParsedCharacter[];
+  materials: ParsedMaterial[];
+  missions: ParsedMission[];
+  hasStructuredSections: boolean;
+}
+
+// situationPrompt를 "[등장인물 및 역할] / [기초 자료] / [미션]" 섹션 단위로 파싱.
+// 대괄호 섹션이 없는 텍스트(폴백 시나리오 등)는 summary만 채우고 나머지는 빈 배열로 반환.
+const parseSituationPrompt = (prompt: string): ParsedSituation => {
+  const summary = prompt.split("[")[0].trim();
+
+  const sections: Record<string, string> = {};
+  const sectionRegex = /\[([^\]]+)\]\s*([\s\S]*?)(?=\n\[[^\]]+\]|$)/g;
+  let match: RegExpExecArray | null;
+  while ((match = sectionRegex.exec(prompt)) !== null) {
+    sections[match[1].trim()] = match[2].trim();
+  }
+
+  const characters: ParsedCharacter[] = (sections["등장인물 및 역할"] ?? "")
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const cleaned = line.replace(/^\d+\.\s*/, "");
+      const parsed = cleaned.match(/^(.+?)\s*\(([^)]+)\)\s*:\s*(.*)$/);
+      return parsed
+        ? {
+            name: parsed[1].trim(),
+            role: parsed[2].trim(),
+            description: parsed[3].trim(),
+          }
+        : { name: cleaned, role: "", description: "" };
+    });
+
+  const materials: ParsedMaterial[] = (sections["기초 자료"] ?? "")
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const cleaned = line.replace(/^-\s*/, "");
+      const [label, ...rest] = cleaned.split(":");
+      return { label: label.trim(), value: rest.join(":").trim() };
+    });
+
+  const missions: ParsedMission[] = (sections["미션"] ?? "")
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const cleaned = line.replace(/^\d+\.\s*/, "");
+      const tagged = cleaned.match(/^\[([^\]]+)\]\s*(.*)$/);
+      return tagged
+        ? { tag: tagged[1].trim(), instruction: tagged[2].trim() }
+        : { tag: null, instruction: cleaned };
+    });
+
+  return {
+    summary,
+    characters,
+    materials,
+    missions,
+    hasStructuredSections: Object.keys(sections).length > 0,
+  };
+};
+
 export const EmailPage = () => {
   const { state } = useLocation();
   const navigate = useNavigate();
   const scenario =
     (state as LocationState | null)?.scenario || fallbackScenario;
   const contacts = scenario.contacts ?? [];
+  const situation = parseSituationPrompt(scenario.situationPrompt);
 
   const [subject, setSubject] = useState("");
   const [content, setContent] = useState("");
@@ -63,42 +158,128 @@ export const EmailPage = () => {
   };
   return (
     <main className="grid min-h-[calc(100vh-4rem)] place-items-center bg-[#f5f9ff] p-4 sm:p-8">
-      <section className="w-full max-w-[1080px] overflow-hidden rounded-[18px] border border-[#bdd3f2] bg-white shadow-[0_20px_55px_rgba(39,92,163,0.1)]">
-        {/* 상단 진행 상태 */}
+      <section className="w-full max-w-[1140px] overflow-hidden rounded-[18px] border border-[#bdd3f2] bg-white shadow-[0_20px_55px_rgba(39,92,163,0.1)]">
+        {/* 상단 헤더 */}
         <header className="flex h-14 items-center justify-between border-b border-[#d7e3f4] bg-[#fbfdff] px-6">
           <h1 className="text-sm font-extrabold text-[#1769d2]">
             메일 시뮬레이션
           </h1>
 
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#59677a]">
-            <span className="size-2.5 rounded-full bg-[#0868f5]" />
-            <span className="h-px w-5 bg-[#8fb8f7]" />
-            <span className="size-2.5 rounded-full border border-[#8fb8f7] bg-white" />
-            <span className="h-px w-5 bg-[#8fb8f7]" />
-            <span className="size-2.5 rounded-full border border-[#8fb8f7] bg-white" />
-            <span className="ml-2">1 / 5 단계</span>
-          </div>
+          <span className="rounded-full bg-[#eaf3ff] px-3 py-1 text-xs font-bold text-[#0868f5]">
+            {scenario.title}
+          </span>
         </header>
 
-        <div className="grid min-h-[650px] grid-cols-1 lg:grid-cols-[230px_1fr]">
-          {/* 왼쪽 안내 영역 */}
-          <aside className="grid content-start gap-4 border-r border-[#d7e3f4] bg-[#fbfdff] p-5">
-            <section className="rounded-xl border border-[#d5e2f3] bg-white p-4">
-              <h2 className="text-sm font-extrabold text-[#0868f5]">
-                상황 안내
-              </h2>
+        {/* 상황 안내 - 요약 + 등장인물 + 기초 자료 */}
+        <section className="border-b border-[#e3ebf6] p-5 sm:px-7 sm:py-6">
+          <h2 className="text-sm font-extrabold text-[#0868f5]">상황 안내</h2>
 
-              <p className="mt-3 max-h-[360px] overflow-y-auto pr-1 text-sm leading-6 whitespace-pre-line text-[#344054]">
-                {scenario.situationPrompt}
-              </p>
-            </section>
+          <p className="mt-2 text-sm leading-6 text-[#344054]">
+            {situation.summary}
+          </p>
 
-            <section className="rounded-xl border border-[#d5e2f3] bg-white p-4">
-              <h2 className="text-sm font-extrabold text-[#0868f5]">
-                작성 TIP
-              </h2>
+          {situation.hasStructuredSections &&
+            (situation.characters.length > 0 ||
+              situation.materials.length > 0) && (
+              <div className="mt-4 grid gap-3 border-t border-[#eef2f8] pt-4 sm:grid-cols-2 sm:gap-5">
+                {situation.characters.length > 0 && (
+                  <div>
+                    <h3 className="text-xs font-bold text-[#8b98aa]">
+                      등장인물 및 역할
+                    </h3>
+                    <ul className="mt-1.5 grid gap-1">
+                      {situation.characters.map((character, index) => (
+                        <li
+                          className="text-[12.5px] leading-[1.45] text-[#344054]"
+                          key={index}
+                        >
+                          <span className="font-bold text-[#101828]">
+                            {character.name}
+                          </span>
+                          {character.role && (
+                            <span className="text-[#5d6b7e]">
+                              {" "}
+                              · {character.role}
+                            </span>
+                          )}
+                          {character.description && (
+                            <span className="text-[#8b98aa]">
+                              {" "}
+                              — {character.description}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
-              <ul className="mt-4 grid gap-3">
+                {situation.materials.length > 0 && (
+                  <div className="sm:border-l sm:border-[#eef2f8] sm:pl-5">
+                    <h3 className="text-xs font-bold text-[#8b98aa]">
+                      기초 자료
+                    </h3>
+                    <dl className="mt-1.5 grid gap-1">
+                      {situation.materials.map((material, index) => (
+                        <div
+                          className="text-[12.5px] leading-[1.45]"
+                          key={index}
+                        >
+                          <dt className="inline font-bold text-[#101828]">
+                            {material.label}
+                          </dt>
+                          <dd className="inline text-[#8b98aa]">
+                            {" "}
+                            — {material.value}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                )}
+              </div>
+            )}
+        </section>
+
+        <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr]">
+          {/* 왼쪽 미션 영역 */}
+          <aside className="border-r border-[#d7e3f4] bg-[#fbfdff] p-5">
+            <h2 className="text-sm font-extrabold text-[#0868f5]">
+              {situation.missions.length > 0 ? "🎯 미션" : "작성 TIP"}
+            </h2>
+
+            {situation.missions.length > 0 ? (
+              <ol className="mt-3 grid gap-2.5">
+                {situation.missions.map((mission, index) => {
+                  const style = mission.tag
+                    ? (missionTagStyles[mission.tag] ??
+                      missionTagStyles.default)
+                    : missionTagStyles.default;
+                  return (
+                    <li
+                      className="rounded-lg border border-[#e3ebf6] bg-white p-2.5 shadow-[0_1px_3px_rgba(39,70,111,0.06)]"
+                      key={index}
+                    >
+                      {mission.tag && (
+                        <span
+                          className="inline-block rounded-full px-2 py-0.5 text-[10px] font-extrabold"
+                          style={{
+                            backgroundColor: style.bg,
+                            color: style.text,
+                          }}
+                        >
+                          {mission.tag}
+                        </span>
+                      )}
+                      <p className="mt-1 text-[12.5px] leading-[1.45] text-[#344054]">
+                        {mission.instruction}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <ul className="mt-3 grid gap-2.5">
                 {tips.map((tip) => (
                   <li
                     className="flex items-center gap-2 text-[13px] text-[#344054]"
@@ -109,7 +290,7 @@ export const EmailPage = () => {
                   </li>
                 ))}
               </ul>
-            </section>
+            )}
           </aside>
 
           {/* 오른쪽 메일 작성 영역 */}
@@ -173,16 +354,19 @@ export const EmailPage = () => {
                 <ToolbarButton label="이모지">☺</ToolbarButton>
 
                 <button
-                  className="ml-auto rounded-md px-2 py-1 text-lg text-[#344054] hover:bg-[#eaf3ff]"
+                  className="ml-auto cursor-default rounded-md px-2 py-1 text-lg text-[#a7b2c2]"
                   type="button"
+                  tabIndex={-1}
+                  disabled
                   aria-label="더보기"
+                  aria-disabled="true"
                 >
                   ···
                 </button>
               </div>
 
               <textarea
-                className="min-h-[280px] w-full resize-none p-5 text-sm leading-7 text-[#344054] outline-none placeholder:text-[#9aa8ba]"
+                className="min-h-[260px] w-full resize-none p-5 text-sm leading-7 text-[#344054] outline-none placeholder:text-[#9aa8ba]"
                 value={content}
                 placeholder="메일 내용을 작성하세요..."
                 onChange={(event) => setContent(event.target.value)}
@@ -196,14 +380,7 @@ export const EmailPage = () => {
             )}
 
             {/* 하단 버튼 */}
-            <footer className="mt-auto flex items-center justify-between pt-5">
-              <button
-                className="h-11 rounded-lg border border-[#cfdaea] bg-white px-6 text-sm font-bold text-[#344054] transition hover:bg-[#f5f8fc]"
-                type="button"
-              >
-                임시저장
-              </button>
-
+            <footer className="mt-auto flex items-center justify-end pt-5">
               <button
                 className="flex h-11 items-center gap-3 rounded-lg bg-linear-to-r from-[#0873f9] to-[#005de9] px-8 text-sm font-bold text-white shadow-[0_8px_18px_rgba(0,102,240,0.2)]
                   transition hover:-translate-y-px"
@@ -380,9 +557,12 @@ const ToolbarButton = ({
 }) => {
   return (
     <button
-      className="flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium text-[#344054] hover:bg-[#eaf3ff]"
+      className="flex cursor-default items-center gap-1 rounded-md px-2 py-1 text-sm font-medium text-[#a7b2c2]"
       type="button"
+      tabIndex={-1}
+      disabled
       aria-label={label}
+      aria-disabled="true"
     >
       {children}
     </button>
