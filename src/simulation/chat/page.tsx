@@ -39,6 +39,22 @@ export const ChatPage = () => {
   const [isFinishing, setIsFinishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const messageId = useRef(0);
+  // 가드레일에 걸려 차단됐던 사용자 발화의 transcript 인덱스 — 2026-08-27 버그 수정.
+  // 이 인덱스에 해당하는 메시지는 채팅 AI 응답 생성 요청(finish:false)을 보낼 때 실제 내용 대신
+  // placeholder로 치환해서 보낸다. 안 그러면 한 번 걸린 욕설이 대화 기록에 계속 남아있어서,
+  // 그 이후 정상적인 메시지를 보내도 매번 다시 차단되는 문제가 있었음. 최종 저장(finish:true)
+  // 시에는 원본 그대로 보내서 평가(채점 기준표의 정중성 저점 구간)에 실제로 반영되게 함.
+  const [blockedIndices, setBlockedIndices] = useState<Set<number>>(new Set());
+
+  // finish:false 호출용 — 이전에 차단됐던 사용자 발화를 placeholder로 치환한 버전
+  const sanitizeForModel = (
+    arr: ChatTranscriptMessage[],
+  ): ChatTranscriptMessage[] =>
+    arr.map((m, i) =>
+      blockedIndices.has(i) && m.role === "user"
+        ? { ...m, content: "(부적절한 표현이 감지되어 필터링됨)" }
+        : m,
+    );
 
   const userTurnCount = transcript.filter((m) => m.role === "user").length;
 
@@ -85,12 +101,22 @@ export const ChatPage = () => {
 
     setIsWaiting(true);
     try {
+      // 이전에 차단된 발화가 있으면 placeholder로 치환한 버전을 보내서 반복 차단을 방지
+      // (2026-08-27) — 최종 저장 시에는 아래 finishSimulation에서 원본(nextTranscript 계열)을 그대로 보냄.
       const res = (await sendChatMessage({
         scenarioId: scenario.scenarioId,
-        transcript: nextTranscript,
+        transcript: sanitizeForModel(nextTranscript),
         finish: false,
         isLastTurn,
       })) as ChatReplyResponse;
+
+      if (res.blocked) {
+        // 방금 보낸 사용자 발화(nextTranscript의 마지막 인덱스)가 가드레일에 걸림 — 이후
+        // 대화 컨텍스트에서 이 인덱스는 placeholder로 치환되도록 기록해둠(원본은 transcript에 그대로 유지).
+        setBlockedIndices((prev) =>
+          new Set(prev).add(nextTranscript.length - 1),
+        );
+      }
 
       const finalTranscript: ChatTranscriptMessage[] = [
         ...nextTranscript,

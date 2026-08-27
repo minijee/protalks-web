@@ -46,6 +46,9 @@ export interface ChatMessagePayload {
 
 export interface ChatReplyResponse {
   reply: string;
+  // Bedrock Guardrails(2026-08-27) — 이번 사용자 발화가 가드레일에 걸려 차단됐는지 여부.
+  // true면 프론트가 이후 대화 컨텍스트에서 해당 발화를 placeholder로 치환해 반복 차단을 방지한다.
+  blocked?: boolean;
 }
 
 // finish:false → ChatReplyResponse, finish:true → SimulationSubmitResponse
