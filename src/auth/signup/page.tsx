@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { AuthForm, type AuthField } from "../components/AuthForm";
 import { LockIcon } from "../components/LockIcon";
 import { MailIcon } from "../components/MailIcon";
+import { UserIcon } from "../components/UserIcon";
 import type { SignupData } from "../type";
 import Sparkle from "../components/Sparkle";
 import { signUp, signIn } from "../service/cognito";
@@ -30,7 +31,7 @@ const signupFields: AuthField<SignupData>[] = [
     type: "text",
     label: "닉네임",
     placeholder: "닉네임을 입력하세요",
-    icon: <LockIcon />,
+    icon: <UserIcon />,
     required: true,
   },
 ];
