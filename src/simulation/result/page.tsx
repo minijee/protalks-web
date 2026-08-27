@@ -31,7 +31,7 @@ const getScoreTier = (totalScore: number): ScoreTier => {
 };
 
 // 등급 배지에 쓰는 라벨/색상 — 결과 카드 상단에서 "지금 내 실력이 어느 정도인지"를 한눈에 보여줌
-const tierMeta: Record<
+export const tierMeta: Record<
   ScoreTier,
   { label: string; badgeClass: string; glowClass: string; ringClass: string }
 > = {
@@ -39,19 +39,19 @@ const tierMeta: Record<
     label: "🌱 연습생 등급",
     badgeClass: "bg-[#eef2f7] text-[#5d6b7e]",
     glowClass: "from-[#f4f7fb] via-white to-[#eef2f7]",
-    ringClass: "ring-[#dbe3ee]",
+    ringClass: "border-[#dbe3ee]",
   },
   intermediate: {
     label: "⭐ 숙련자 등급",
     badgeClass: "bg-[#eaf3ff] text-[#0868f5]",
     glowClass: "from-[#eaf3ff] via-white to-[#dceaff]",
-    ringClass: "ring-[#bcd8ff]",
+    ringClass: "border-[#bcd8ff]",
   },
   advanced: {
     label: "👑 마스터 등급",
     badgeClass: "bg-[#fff2d9] text-[#a9760f]",
     glowClass: "from-[#fff8e6] via-white to-[#ffedbb]",
-    ringClass: "ring-[#f4d78a]",
+    ringClass: "border-[#f4d78a]",
   },
 };
 
@@ -173,7 +173,7 @@ export const deriveType = (scores: EvaluationScores, totalScore: number) => {
 };
 
 // 텍스트 안의 "쌍따옴표로 감싼 표현"을 형광펜처럼 강조해서 보여주는 컴포넌트.
-const HighlightedText = ({
+export const HighlightedText = ({
   text,
   color = "#0868f5",
 }: {
@@ -426,7 +426,7 @@ export const SimulationResultPage = () => {
                 {/* 유형 하이라이트 — 박스를 한 번 더 컴팩트하게(패딩/이모지/여백 축소).
                     마스터 등급일 때만 테두리에 은은한 반짝임(shimmer)을 더해 최상위 등급의 특별함을 강조 */}
                 <div
-                  className={`relative mt-3 overflow-hidden rounded-2xl bg-white p-4 shadow-[0_10px_26px_rgba(53,91,145,0.12)] ring-2 ${tier.ringClass}`}
+                  className={`relative mt-3 overflow-hidden rounded-2xl border-2 bg-white p-4 shadow-[0_10px_26px_rgba(53,91,145,0.12)] ${tier.ringClass}`}
                 >
                   {type.tier === "advanced" && (
                     <div className="pointer-events-none absolute inset-0">
@@ -691,7 +691,7 @@ export const SimulationResultPage = () => {
   );
 };
 
-const themeStyles = {
+export const themeStyles = {
   green: {
     section: "border-[#cfe6d5] bg-[#f6fcf7]",
     iconBg: "bg-[#daf2df] text-[#278044]",
