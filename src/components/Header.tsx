@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "react-router";
 import { signOut } from "../auth/service/cognito";
+import protalksLogo from "../assets/logo-small.png";
 
 export const Header = () => {
   const navigate = useNavigate();
@@ -11,11 +12,13 @@ export const Header = () => {
 
   return (
     <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-[#d7e3f4] bg-white/95 px-6 backdrop-blur sm:px-9">
-      <Link
-        to="/simulation/email/topic"
-        className="text-lg font-extrabold tracking-[-0.03em] text-[#0868f5]"
-      >
-        ProTalks
+      <Link to="/simulation/email/topic" className="flex items-center">
+        <img
+          src={protalksLogo}
+          alt="ProTalks"
+          className="h-8 w-auto select-none sm:h-9"
+          draggable={false}
+        />
       </Link>
       <button
         type="button"

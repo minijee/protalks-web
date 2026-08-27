@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import type { RouletteStatus, Scenario } from "../../type";
 import { getRandomScenario } from "../../../api/simulation";
 
@@ -12,6 +12,18 @@ const reelFillerLabels = [
   "자료 검토 요청",
   "고객 문의 응대",
 ];
+
+// situationPrompt는 "한 줄 설명 + [등장인물 및 역할]/[기초 자료]/[미션]" 구조로 저장돼 있는데,
+// 카드에는 맨 앞 한 줄 설명만 보여주기 위해 첫 [ 이전까지만 잘라서 사용
+const getSituationSummary = (prompt: string) => prompt.split("[")[0].trim();
+
+// 난이도 숫자를 좀 더 있어 보이는 등급 라벨/색상으로 매핑 (1~3단계 기준)
+const MAX_DIFFICULTY = 3;
+const difficultyMeta: Record<number, { label: string; color: string }> = {
+  1: { label: "쉬움", color: "#5d8a6b" },
+  2: { label: "보통", color: "#c98a1f" },
+  3: { label: "어려움", color: "#c0392b" },
+};
 
 export const EmailTopicPage = () => {
   const navigate = useNavigate();
@@ -162,6 +174,13 @@ export const EmailTopicPage = () => {
                 "주제 뽑기"
               )}
             </button>
+
+            <Link
+              to="/vocabulary"
+              className="mt-4 flex h-9 items-center gap-1.5 rounded-full border border-[#d5e2f3] bg-white px-4 text-xs font-bold text-[#5d6b7e] shadow-[0_2px_8px_rgba(39,92,163,0.08)] transition hover:bg-[#f3f8ff] hover:text-[#0868f5]"
+            >
+              📖 내 단어장 보러 가기
+            </Link>
           </div>
 
           <div className="relative min-h-[390px]">
@@ -187,23 +206,49 @@ export const EmailTopicPage = () => {
                 <h3 className="mt-4 text-2xl font-black tracking-[-0.04em] text-[#202b3c]">
                   {selectedScenario.title}
                 </h3>
-                <p className="mt-2 max-h-[200px] overflow-y-auto pr-1 text-sm leading-6 whitespace-pre-line text-[#526174]">
-                  {selectedScenario.situationPrompt}
+                <p className="mt-2 text-sm leading-6 text-[#526174]">
+                  {getSituationSummary(selectedScenario.situationPrompt)}
                 </p>
-                <dl className="mt-5 grid gap-2 border-t border-[#e8cf88] pt-4 text-sm">
-                  <div className="flex gap-3">
-                    <dt className="w-14 font-bold text-[#344054]">상대방</dt>
-                    <dd className="text-[#59677a]">
-                      {selectedScenario.counterpartRole}
-                    </dd>
+                <div className="mt-5 flex items-center justify-between border-t border-[#e8cf88] pt-4">
+                  <span className="text-sm font-bold text-[#344054]">
+                    난이도
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-0.5">
+                      {Array.from({ length: MAX_DIFFICULTY }).map(
+                        (_, index) => (
+                          <svg
+                            key={index}
+                            viewBox="0 0 20 20"
+                            strokeWidth="1.2"
+                            className={
+                              index < selectedScenario.difficulty
+                                ? "size-4 fill-[#f5a524] stroke-[#f5a524]"
+                                : "size-4 fill-none stroke-[#d8dee8]"
+                            }
+                          >
+                            <path d="M10 1.5l2.47 5.24 5.78.58-4.3 3.94 1.2 5.66L10 14.9l-5.15 2.02 1.2-5.66-4.3-3.94 5.78-.58L10 1.5z" />
+                          </svg>
+                        ),
+                      )}
+                    </div>
+                    <span
+                      className="rounded-full px-2.5 py-1 text-[11px] font-extrabold"
+                      style={{
+                        color:
+                          difficultyMeta[selectedScenario.difficulty]?.color ??
+                          "#5d6b7e",
+                        backgroundColor: `${
+                          difficultyMeta[selectedScenario.difficulty]?.color ??
+                          "#5d6b7e"
+                        }1a`,
+                      }}
+                    >
+                      {difficultyMeta[selectedScenario.difficulty]?.label ??
+                        "보통"}
+                    </span>
                   </div>
-                  <div className="flex gap-3">
-                    <dt className="w-14 font-bold text-[#344054]">난이도</dt>
-                    <dd className="text-[#59677a]">
-                      {"★".repeat(selectedScenario.difficulty)}
-                    </dd>
-                  </div>
-                </dl>
+                </div>
                 <button
                   className="mt-6 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#0868f5] text-sm font-bold text-white transition hover:bg-[#005bd7]"
                   type="button"

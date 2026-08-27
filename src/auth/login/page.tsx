@@ -6,6 +6,27 @@ import { MailIcon } from "../components/MailIcon";
 import Sparkle from "../components/Sparkle";
 import type { LoginFormData } from "../type";
 import { signIn } from "../service/cognito";
+import { translateAuthError } from "../service/authErrors";
+import logo from "../../../../logo-large.png";
+
+// JWT의 payload(두 번째 세그먼트)만 base64url 디코드해서 cognito:groups에 "Admins"가 있는지 확인.
+// 서명 검증은 하지 않음(어차피 이 값은 화면 이동 방향만 결정 — 실제 관리자 API 접근 권한은
+// API Gateway의 cognito-jwt-auth 권한 부여자가 서버 쪽에서 다시 검증하므로 프론트에서 위조해도 의미 없음).
+const isAdminToken = (idToken: string) => {
+  try {
+    const payloadSegment = idToken.split(".")[1];
+    const normalized = payloadSegment.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = normalized.padEnd(
+      normalized.length + ((4 - (normalized.length % 4)) % 4),
+      "=",
+    );
+    const payload = JSON.parse(atob(padded));
+    const groups: string[] = payload["cognito:groups"] ?? [];
+    return groups.includes("Admins");
+  } catch {
+    return false;
+  }
+};
 
 const loginFields: AuthField<LoginFormData>[] = [
   {
@@ -50,11 +71,16 @@ export const LoginPage = () => {
     try {
       const idToken = await signIn(values);
       localStorage.setItem("token", idToken);
-      navigate("/simulation/email/topic");
-    } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : "로그인에 실패했습니다.",
+      // 관리자(Admins 그룹) 계정이면 관리자 페이지로, 아니면 기존처럼 랜덤 시뮬레이션으로 이동.
+      // JWT의 cognito:groups 클레임은 로그인 시점에 이미 서버(Cognito)가 발급한 값이라
+      // 별도 API 호출 없이 토큰 payload만 디코드하면 됨.
+      navigate(
+        isAdminToken(idToken)
+          ? "/admin/knowledge-candidates"
+          : "/simulation/email/topic",
       );
+    } catch (err) {
+      setErrorMessage(translateAuthError(err, "로그인에 실패했습니다."));
     } finally {
       setIsSubmitting(false);
     }
@@ -63,9 +89,14 @@ export const LoginPage = () => {
   return (
     <main className="grid min-h-screen place-items-center overflow-hidden bg-[radial-gradient(circle_at_18%_25%,rgba(223,236,255,0.62),transparent_28%),linear-gradient(135deg,#fbfdff_0%,#f5f9ff_100%)] p-4 sm:p-8">
       <section
-        className="grid min-h-[calc(100vh-2rem)] w-full max-w-[980px] items-center rounded-[20px] border border-[#c7d9f6] bg-white/95 shadow-[0_24px_70px_rgba(39,92,163,0.13)] sm:min-h-[650px]"
+        className="relative grid min-h-[calc(100vh-2rem)] w-full max-w-[980px] items-center rounded-[20px] border border-[#c7d9f6] bg-white/95 shadow-[0_24px_70px_rgba(39,92,163,0.13)] sm:min-h-[650px]"
         aria-labelledby="login-title"
       >
+        <img
+          src={logo}
+          alt="ProTalks"
+          className="absolute top-6 right-7 h-7 w-auto object-contain sm:top-8 sm:right-9 sm:h-8"
+        />
         <div className="grid grid-cols-1 items-center px-7 py-13 md:grid-cols-[minmax(360px,1.15fr)_minmax(280px,0.85fr)] md:gap-18 md:px-[90px] md:py-19">
           <div className="mx-auto w-full max-w-[430px]">
             <div className="relative w-fit">
