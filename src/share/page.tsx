@@ -69,7 +69,7 @@ export const SharePage = () => {
     );
   }
 
-  const type = deriveType(result.overall.scores);
+  const type = deriveType(result.overall.scores, result.overall.totalScore);
   const vocabList = result.overall.vocabSuggestions ?? [];
   const vocabPreview = vocabList.slice(0, VOCAB_PREVIEW_COUNT);
   const vocabRemaining = vocabList.length - vocabPreview.length;
