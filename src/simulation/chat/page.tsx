@@ -668,13 +668,13 @@ export const ChatPage = () => {
                   <div
                     ref={overlayRef}
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl border border-transparent px-4 py-3 text-sm leading-6 whitespace-pre-wrap break-words text-[#344054]"
+                    className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl border border-transparent px-4 py-3 text-base leading-6 whitespace-pre-wrap break-words text-[#344054] sm:text-sm"
                   >
                     {message ? renderMentionHighlights(message) : null}
                   </div>
                   <textarea
                     ref={textareaRef}
-                    className="min-h-12 w-full resize-none rounded-xl border border-[#cfdaea] bg-transparent px-4 py-3 text-sm leading-6 text-transparent caret-[#182230] outline-none placeholder:text-[#9aa8ba] focus:border-[#0868f5] focus:ring-3 focus:ring-[#0868f5]/10 disabled:bg-[#f5f7fa]"
+                    className="min-h-12 w-full resize-none rounded-xl border border-[#cfdaea] bg-transparent px-4 py-3 text-base leading-6 text-transparent caret-[#182230] outline-none placeholder:text-[#9aa8ba] focus:border-[#0868f5] focus:ring-3 focus:ring-[#0868f5]/10 disabled:bg-[#f5f7fa] sm:text-sm"
                     value={message}
                     rows={1}
                     placeholder="메시지를 입력하세요... (@이름으로 태그 가능)"

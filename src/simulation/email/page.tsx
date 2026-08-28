@@ -342,8 +342,8 @@ export const EmailPage = () => {
                 <span className="text-sm font-bold text-[#344054]">제목</span>
 
                 <input
-                  className="h-11 rounded-lg border border-[#cfdaea] px-4 text-sm outline-none transition placeholder:text-[#9aa8ba] focus:border-[#0868f5] focus:ring-3
-                    focus:ring-[#0868f5]/10"
+                  className="h-11 rounded-lg border border-[#cfdaea] px-4 text-base outline-none transition placeholder:text-[#9aa8ba] focus:border-[#0868f5] focus:ring-3
+                    focus:ring-[#0868f5]/10 sm:text-sm"
                   value={subject}
                   placeholder={`${scenario.title} 관련 메일 제목을 입력하세요`}
                   onChange={(event) => setSubject(event.target.value)}
@@ -386,7 +386,7 @@ export const EmailPage = () => {
               </div>
 
               <textarea
-                className="min-h-[260px] w-full resize-none p-5 text-sm leading-7 text-[#344054] outline-none placeholder:text-[#9aa8ba]"
+                className="min-h-[260px] w-full resize-none p-5 text-base leading-7 text-[#344054] outline-none placeholder:text-[#9aa8ba] sm:text-sm"
                 value={content}
                 placeholder="메일 내용을 작성하세요..."
                 onChange={(event) => setContent(event.target.value)}
@@ -499,7 +499,7 @@ const RecipientSelect = ({
           ))}
 
           <input
-            className="h-7 min-w-[150px] flex-1 bg-transparent px-1 text-[13px] text-[#344054] outline-none placeholder:text-[#9aa8ba]"
+            className="h-7 min-w-[150px] flex-1 bg-transparent px-1 text-base text-[#344054] outline-none placeholder:text-[#9aa8ba] sm:text-[13px]"
             value={query}
             placeholder={
               selected.length === 0 ? placeholder : "이름 또는 이메일 검색"
