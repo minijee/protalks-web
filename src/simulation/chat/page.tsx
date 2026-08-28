@@ -179,7 +179,7 @@ export const ChatPage = () => {
   const messageId = useRef(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   // 가드레일에 걸려 차단됐던 사용자 발화의 transcript 인덱스 — 2026-08-27 버그 수정.
   // 이 인덱스에 해당하는 메시지는 채팅 AI 응답 생성 요청(finish:false)을 보낼 때 실제 내용 대신
   // placeholder로 치환해서 보낸다. 안 그러면 한 번 걸린 욕설이 대화 기록에 계속 남아있어서,
@@ -204,12 +204,15 @@ export const ChatPage = () => {
     }
   }, [inputDisabled]);
 
-  // 새 메시지가 오갈 때마다 항상 마지막 메시지가 보이도록 자동 스크롤
+  // 새 메시지가 오갈 때마다 항상 마지막 메시지가 보이도록 자동 스크롤.
+  // scrollIntoView는 필요하다고 판단되면 바깥 페이지 스크롤까지 같이 움직여서,
+  // 페이지 전체에 이미 스크롤이 생긴 상태에서는 메시지를 주고받을 때마다
+  // 화면 전체가 출렁이는 원인이 됐음 — 채팅 목록 컨테이너의 scrollTop만
+  // 직접 조작해서 바깥 페이지는 건드리지 않도록 함.
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "end",
-    });
+    const container = messagesContainerRef.current;
+    if (!container) return;
+    container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
   }, [messages, isWaiting]);
 
   const mentionNames = situation
@@ -383,7 +386,7 @@ export const ChatPage = () => {
   }
 
   return (
-    <main className="grid min-h-[calc(100vh-4rem)] place-items-center bg-[#f5f9ff] p-4 sm:p-8">
+    <main className="min-h-[calc(100dvh-4rem)] bg-[#f5f9ff] p-4 sm:grid sm:place-items-center sm:p-8">
       <section className="relative w-full max-w-[1040px] overflow-hidden rounded-[18px] border border-[#bdd3f2] bg-white shadow-[0_20px_55px_rgba(39,92,163,0.1)]">
         {isFinishing && (
           <div className="absolute inset-0 z-30 grid place-items-center bg-white/75 backdrop-blur-md">
@@ -605,7 +608,10 @@ export const ChatPage = () => {
               </div>
             </div>
 
-            <div className="flex-1 space-y-4 overflow-y-auto bg-white p-5 sm:p-7">
+            <div
+              ref={messagesContainerRef}
+              className="flex-1 space-y-4 overflow-y-auto bg-white p-5 sm:p-7"
+            >
               {messages.length === 0 && (
                 <div className="grid h-full place-items-center text-center">
                   <p className="text-sm font-semibold text-[#8a98aa]">
@@ -646,7 +652,6 @@ export const ChatPage = () => {
                   </span>
                 </div>
               )}
-              <div ref={messagesEndRef} />
             </div>
 
             <footer className="border-t border-[#e0e8f3] p-4">
