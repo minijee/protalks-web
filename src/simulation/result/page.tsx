@@ -202,7 +202,13 @@ export const HighlightedText = ({
 
 // 표현 분석/단어 학습처럼 아래쪽에 있는 섹션을, 스크롤해서 화면에 들어오는 순간
 // 순차적으로 페이드인시키기 위한 래퍼(IntersectionObserver 기반, 한 번 보이면 재실행 안 함)
-const FadeInSection = ({ children }: { children: ReactNode }) => {
+const FadeInSection = ({
+  children,
+  forceVisible = false,
+}: {
+  children: ReactNode;
+  forceVisible?: boolean;
+}) => {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
@@ -222,12 +228,17 @@ const FadeInSection = ({ children }: { children: ReactNode }) => {
     return () => observer.disconnect();
   }, []);
 
+  // 이미지 저장 시(forceVisible)에는 transition 없이 즉시 보이는 상태로 전환해,
+  // 아직 스크롤로 노출되지 않은 섹션도 캡처에 그대로 포함되도록 함
+  const shown = visible || forceVisible;
   return (
     <div
       ref={ref}
-      className={`transition-[opacity,transform] duration-700 ease-out ${
-        visible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
-      }`}
+      className={`${
+        forceVisible
+          ? ""
+          : "transition-[opacity,transform] duration-700 ease-out"
+      } ${shown ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"}`}
     >
       {children}
     </div>
@@ -324,6 +335,11 @@ export const SimulationResultPage = () => {
     setIsDownloading(true);
     setDownloadError(null);
     try {
+      // isDownloading이 반영되어 FadeInSection들이 강제로 보이는 상태로
+      // 리렌더링/페인트될 때까지 두 프레임 기다린 뒤 캡처
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
       const canvas = await html2canvas(captureRef.current, {
         backgroundColor: "#ffffff",
         scale: 2, // 고해상도로 저장(레티나 디스플레이에서도 흐릿하지 않게)
@@ -539,7 +555,7 @@ export const SimulationResultPage = () => {
             </div>
 
             {/* 시뮬레이션 속 표현 분석 — 스크롤해서 화면에 들어올 때 페이드인 */}
-            <FadeInSection>
+            <FadeInSection forceVisible={isDownloading}>
               <section className="rounded-xl border border-[#d5e2f3] bg-white p-5 sm:p-6">
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <div>
@@ -589,7 +605,7 @@ export const SimulationResultPage = () => {
             </FadeInSection>
 
             {/* 시뮬레이션 속 단어 학습 — 단어 단위 교정만, 내 단어장에도 자동 저장됨 / 스크롤 페이드인 */}
-            <FadeInSection>
+            <FadeInSection forceVisible={isDownloading}>
               <section className="rounded-xl border border-[#d5e2f3] bg-white p-5 sm:p-6">
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <div>
